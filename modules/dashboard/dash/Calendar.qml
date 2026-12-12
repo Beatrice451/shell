@@ -16,6 +16,8 @@ CustomMouseArea {
 
     required property ScreenState screenState
 
+    readonly property var calendarLocale: Qt.locale("ja_JP")
+
     property date currentDate: screenState.dashboardDate
     readonly property int currMonth: currentDate.getMonth()
     readonly property int currYear: currentDate.getFullYear()
@@ -141,7 +143,13 @@ CustomMouseArea {
                     }
 
                     anchors.centerIn: parent
-                    text: grid.title
+
+                    // text: grid.title
+
+                    text: root.calendarLocale.toString(
+                        new Date(root.currYear, root.currMonth, 1),
+                        "yyyy年M月"
+                    )
                     color: Colours.palette.m3primary
                     font: Tokens.font.title.builders.small.capitalisation(Font.Capitalize).build()
                 }
@@ -191,7 +199,8 @@ CustomMouseArea {
                 anchors.fill: parent
 
                 spacing: 3
-                locale: Tr.locale
+                // locale: Tr.locale
+                locale: root.calendarLocale
 
                 delegate: Item {
                     id: dayItem

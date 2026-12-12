@@ -12,6 +12,11 @@ import qs.services
 Item {
     id: root
 
+
+    // штука шоб часы на японском. Типа умный
+    readonly property var japaneseLocale: Qt.locale("ja_JP")
+
+
     required property Item wallpaper
     required property real absX
     required property real absY
@@ -110,7 +115,7 @@ Item {
                     visible: active
 
                     sourceComponent: StyledText {
-                        text: Time.amPmStr
+                        text: root.japaneseLocale.toString(Time.date, "AP")
                         font: Tokens.font.clock.size(Tokens.font.title.medium.pointSize * root.clockScale).build()
                         color: root.safeSecondary
                     }
@@ -131,19 +136,22 @@ Item {
                 spacing: 0
 
                 StyledText {
-                    text: Time.format("MMMM").toUpperCase()
+                    // text: Time.format("MMMM").toUpperCase()
+                    text: root.japaneseLocale.toString(Time.date, "M月")
                     font: Tokens.font.clock.size(Tokens.font.title.medium.pointSize * root.clockScale).letterSpacing(4).weight(Font.Bold).build()
                     color: root.safeSecondary
                 }
 
                 StyledText {
-                    text: Time.format("dd")
+                    // text: Time.format("dd")
+                    text: root.japaneseLocale.toString(Time.date, "dd")
                     font: Tokens.font.clock.size(Tokens.font.headline.medium.pointSize * root.clockScale).letterSpacing(2).weight(Font.Medium).build()
                     color: root.safePrimary
                 }
 
                 StyledText {
-                    text: Time.format("dddd")
+                    // text: Time.format("dddd")
+                    text: root.japaneseLocale.toString(Time.date, "dddd")
                     font: Tokens.font.clock.size(Tokens.font.body.large.pointSize * root.clockScale).letterSpacing(2).build()
                     color: root.safeSecondary
                 }

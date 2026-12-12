@@ -9,6 +9,8 @@ import qs.services
 
 StyledRect {
     id: root
+    //
+    readonly property var japaneseLocale: Qt.locale("ja_JP")
 
     readonly property color colour: Colours.palette.m3tertiary
     readonly property int padding: Config.bar.clock.background ? Tokens.padding.medium : Tokens.padding.extraSmall
@@ -55,7 +57,8 @@ StyledRect {
 
                 StyledText {
                     Layout.alignment: Qt.AlignHCenter
-                    text: Time.format("ddd")
+                    // text: Time.format("ddd")
+                    text: root.japaneseLocale.toString(Time.date, "ddd")
                     font: Tokens.font.body.builders.small.scale(0.9).build()
                     color: root.colour
                 }
@@ -137,7 +140,8 @@ StyledRect {
             visible: active
 
             sourceComponent: StyledText {
-                text: Time.amPmStr.toLowerCase()
+                // text: Time.amPmStr.toLowerCase()
+                text: root.japaneseLocale.toString(Time.date, "AP")
                 font: Tokens.font.body.builders.small.scale(0.9).build()
                 color: root.colour
             }
