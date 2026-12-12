@@ -63,6 +63,10 @@ Item {
     }
 
     Resource {
+        id: controller
+
+        property real progress: 0
+
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.bottom: parent.bottom
         anchors.bottomMargin: Tokens.padding.large
@@ -71,32 +75,72 @@ Item {
         opacity: root.expansion
         visible: root.expansion > 0
         icon: "sports_esports"
-        value: DualSense.percentage
+        iconScale: hold.running ? 0.85 : button.containsMouse ? 1.15 : 1
+        animateValue: !hold.running
+        value: DualSense.poweringOff ? 1 : hold.running ? progress : DualSense.percentage
         fgColour: DualSense.charging ? Colours.palette.m3success : DualSense.lowBattery ? Colours.palette.m3error : Colours.palette.m3primary
 
-        HoverHandler {
-            id: hover
-            enabled: DualSense.connected
+        StateLayer {
+            id: button
+
+            radius: width / 2
+            containmentMask: QtObject {
+                function contains(point: point): bool {
+                    const r = button.width / 2;
+                    return (point.x - r) ** 2 + (point.y - r) ** 2 <= r * r;
+                }
+            }
+            color: controller.fgColour
+            acceptedButtons: Qt.LeftButton
+            disabled: !DualSense.connected || DualSense.poweringOff
+            onPressed: hold.restart()
+            onReleased: hold.stop()
+            onCanceled: hold.stop()
+            onExited: hold.stop()
+            onVisibleChanged: if (!visible) hold.stop()
+            onDisabledChanged: if (disabled) hold.stop()
         }
 
-        ToolTip.visible: hover.hovered && DualSense.connected
-        ToolTip.text: "DualSense · " + Strings.percentOne(DualSense.percentage)
+        NumberAnimation {
+            id: hold
+
+            target: controller
+            property: "progress"
+            from: 0
+            to: 1
+            duration: 700
+            onFinished: {
+                if (button.pressed && button.containsMouse && button.visible)
+                    DualSense.powerOff();
+            }
+        }
+
+        ToolTip.visible: button.containsMouse && !button.pressed && !button.disabled
+        ToolTip.text: "DualSense · " + Strings.percentOne(DualSense.percentage) + "\nHold to power off"
     }
 
     component Resource: CircularProgress {
         id: res
 
         required property string icon
+        property real iconScale: 1
+        property bool animateValue: true
 
         implicitSize: Math.max(0, root.step - Tokens.spacing.medium)
         strokeWidth: Tokens.sizes.dashboard.resourceProgressThickness
 
         Behavior on clampedVal {
+            enabled: res.animateValue
             Anim {}
         }
 
         MaterialIcon {
             anchors.centerIn: parent
+            scale: res.iconScale
+            Behavior on scale {
+                Anim { type: Anim.FastSpatial }
+            }
+
             text: res.icon
             font: Tokens.font.icon.large
             color: res.fgColour
