@@ -58,44 +58,11 @@ StyledRect {
                 font: Tokens.font.label.large
             }
 
-            StyledRect {
-                id: switcher
+            DetailTabs {
                 implicitWidth: 194
-                implicitHeight: 34
-                radius: height / 2
-                color: Colours.palette.m3surfaceContainerLowest
-
-                StyledRect {
-                    x: stats.threads ? width + 3 : 3
-                    y: 3
-                    width: (parent.width - 6) / 2
-                    height: parent.height - 6
-                    radius: height / 2
-                    color: Colours.palette.m3secondaryContainer
-                    Behavior on x { Anim {} }
-                }
-
-                Repeater {
-                    model: ["Cores", "Threads"]
-                    delegate: Item {
-                        id: option
-                        required property int index
-                        required property string modelData
-                        x: width * index
-                        width: switcher.width / 2
-                        height: switcher.height
-                        StyledText {
-                            anchors.centerIn: parent
-                            text: option.modelData
-                            font: Tokens.font.label.large
-                            color: option.index === Number(stats.threads) ? Colours.palette.m3onSecondaryContainer : Colours.palette.m3onSurfaceVariant
-                        }
-                        StateLayer {
-                            radius: height / 2
-                            onClicked: stats.setThreads(option.index === 1)
-                        }
-                    }
-                }
+                labels: ["Cores", "Threads"]
+                currentIndex: Number(stats.threads)
+                onSelected: index => stats.setThreads(index === 1)
             }
         }
 

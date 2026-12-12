@@ -58,42 +58,11 @@ StyledRect {
                 font: Tokens.font.title.medium
                 elide: Text.ElideRight
             }
-            StyledRect {
-                id: tabs
+            DetailTabs {
                 implicitWidth: 384
-                implicitHeight: 34
-                radius: height / 2
-                color: Colours.palette.m3surfaceContainerLowest
-                StyledRect {
-                    x: 3 + stats.page * width
-                    y: 3
-                    width: (tabs.width - 6) / 3
-                    height: tabs.height - 6
-                    radius: height / 2
-                    color: Colours.palette.m3secondaryContainer
-                    Behavior on x { Anim {} }
-                }
-                Repeater {
-                    model: ["Overview", "Engines", "Processes"]
-                    delegate: Item {
-                        id: option
-                        required property int index
-                        required property string modelData
-                        x: width * index
-                        width: tabs.width / 3
-                        height: tabs.height
-                        StyledText {
-                            anchors.centerIn: parent
-                            text: option.modelData
-                            font: Tokens.font.label.large
-                            color: option.index === stats.page ? Colours.palette.m3onSecondaryContainer : Colours.palette.m3onSurfaceVariant
-                        }
-                        StateLayer {
-                            radius: height / 2
-                            onClicked: stats.setPage(option.index)
-                        }
-                    }
-                }
+                labels: ["Overview", "Engines", "Processes"]
+                currentIndex: stats.page
+                onSelected: index => stats.setPage(index)
             }
         }
 
