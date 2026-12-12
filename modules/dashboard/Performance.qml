@@ -1,3 +1,5 @@
+pragma ComponentBehavior: Bound
+
 import QtQuick
 import QtQuick.Layouts
 import Quickshell.Services.UPower
@@ -11,14 +13,18 @@ import qs.modules.dashboard.performance
 Item {
     id: root
 
-    property bool detailsOpen: false
-    property real reveal: detailsOpen ? 1 : 0
-    readonly property bool canOpen: visible && cpuCard.active && cpuCard.item !== null
+    property string expanded: ""
+    readonly property bool hasCpu: visible && cpuCard.active && cpuCard.item !== null
+    readonly property bool hasGpu: visible && gpuCard.active && gpuCard.item !== null && Gpu.type === GpuType.Nvidia
+    readonly property string targetCard: hasCpu && cpuHover.hovered ? "cpu" : hasGpu && gpuHover.hovered ? "gpu" : ""
 
-    onCanOpenChanged: if (!canOpen) detailsOpen = false
-
-    Behavior on reveal {
-        Anim { type: root.detailsOpen ? Anim.DefaultEffects : Anim.FastEffects }
+    onHasCpuChanged: if (!hasCpu && expanded === "cpu") expanded = ""
+    onHasGpuChanged: if (!hasGpu && expanded === "gpu") expanded = ""
+    onTargetCardChanged: {
+        if (targetCard && targetCard !== expanded)
+            openTimer.restart();
+        else
+            openTimer.stop();
     }
 
     implicitWidth: placeholder.active ? Tokens.sizes.dashboard.perfPlaceholderWidth : content.implicitWidth
@@ -99,6 +105,8 @@ Item {
                 WrappedLoader {
                     id: gpuCard
 
+                    HoverHandler { id: gpuHover }
+
                     active: Config.dashboard.performance.showGpu && Gpu.type !== GpuType.None
 
                     sourceComponent: HeroCard {
@@ -151,30 +159,50 @@ Item {
     }
 
     Timer {
+        id: openTimer
         interval: 350
-        running: root.canOpen && cpuHover.hovered && !root.detailsOpen
-        onTriggered: root.detailsOpen = true
+        onTriggered: root.expanded = root.targetCard
     }
 
     Timer {
         interval: 300
-        running: root.detailsOpen && !cpuHover.hovered && !details.item?.hovered
-        onTriggered: root.detailsOpen = false
+        running: root.expanded !== "" && !root.targetCard && !cpuDetails.hovered && !gpuDetails.hovered
+        onTriggered: root.expanded = ""
     }
 
-    Loader {
+    DetailsLoader {
+        id: cpuDetails
+        opened: root.expanded === "cpu"
+        transformOrigin: Item.TopLeft
+        sourceComponent: CpuDetailsCard { opened: cpuDetails.opened }
+    }
+
+    DetailsLoader {
+        id: gpuDetails
+        opened: root.expanded === "gpu"
+        transformOrigin: Item.TopRight
+        sourceComponent: GpuDetailsCard { opened: gpuDetails.opened }
+    }
+
+    component DetailsLoader: Loader {
         id: details
+        required property bool opened
+        readonly property bool hovered: opened && (item?.hovered ?? false)
+        property real reveal: opened ? 1 : 0
 
         anchors.left: parent.left
         anchors.bottom: parent.bottom
         width: mainColumn.width
-        height: Math.min(root.height, Math.max(232, root.height - cpuCard.height - Tokens.spacing.medium))
-        active: root.detailsOpen || root.reveal > 0
-        enabled: root.detailsOpen
-        opacity: root.reveal
-        transformOrigin: Item.TopLeft
-        scale: 0.93 + 0.07 * root.reveal
-        sourceComponent: CpuDetailsCard { opened: root.detailsOpen }
+        height: Math.min(root.height, Math.max(232, root.height - Math.max(cpuCard.height, gpuCard.height) - Tokens.spacing.medium))
+        active: opened || reveal > 0
+        enabled: opened
+        opacity: reveal
+        scale: 0.93 + 0.07 * reveal
+        z: opened ? 2 : 1
+
+        Behavior on reveal {
+            Anim { type: details.opened ? Anim.DefaultEffects : Anim.FastEffects }
+        }
     }
 
     component WrappedLoader: Loader {
