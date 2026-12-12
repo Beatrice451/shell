@@ -11,6 +11,16 @@ import qs.modules.dashboard.performance
 Item {
     id: root
 
+    property bool detailsOpen: false
+    property real reveal: detailsOpen ? 1 : 0
+    readonly property bool canOpen: visible && cpuCard.active && cpuCard.item !== null
+
+    onCanOpenChanged: if (!canOpen) detailsOpen = false
+
+    Behavior on reveal {
+        Anim { type: root.detailsOpen ? Anim.DefaultEffects : Anim.FastEffects }
+    }
+
     implicitWidth: placeholder.active ? Tokens.sizes.dashboard.perfPlaceholderWidth : content.implicitWidth
     implicitHeight: placeholder.active ? placeholder.implicitHeight + Tokens.padding.extraLarge * 2 : content.implicitHeight
 
@@ -69,6 +79,7 @@ Item {
                 WrappedLoader {
                     id: cpuCard
 
+                    HoverHandler { id: cpuHover }
                     active: Config.dashboard.performance.showCpu
 
                     sourceComponent: HeroCard {
@@ -137,6 +148,33 @@ Item {
             active: UPower.displayDevice.isLaptopBattery && Config.dashboard.performance.showBattery
             sourceComponent: BatteryTank {}
         }
+    }
+
+    Timer {
+        interval: 350
+        running: root.canOpen && cpuHover.hovered && !root.detailsOpen
+        onTriggered: root.detailsOpen = true
+    }
+
+    Timer {
+        interval: 300
+        running: root.detailsOpen && !cpuHover.hovered && !details.item?.hovered
+        onTriggered: root.detailsOpen = false
+    }
+
+    Loader {
+        id: details
+
+        anchors.left: parent.left
+        anchors.bottom: parent.bottom
+        width: mainColumn.width
+        height: Math.min(root.height, Math.max(232, root.height - cpuCard.height - Tokens.spacing.medium))
+        active: root.detailsOpen || root.reveal > 0
+        enabled: root.detailsOpen
+        opacity: root.reveal
+        transformOrigin: Item.TopLeft
+        scale: 0.93 + 0.07 * root.reveal
+        sourceComponent: CpuDetailsCard { opened: root.detailsOpen }
     }
 
     component WrappedLoader: Loader {
