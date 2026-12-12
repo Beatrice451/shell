@@ -14,5 +14,6 @@ PersistentProperties {
 
     // Dashboard state
     property int dashboardTab
+    property var lightbarEditor: null
     property date dashboardDate: new Date()
 }

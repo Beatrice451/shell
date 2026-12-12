@@ -1,16 +1,20 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
-import QtQuick.Controls
 import Caelestia.Config
 import Caelestia.Services
 import qs.components
 import qs.components.controls
 import qs.services
-import qs.utils
 
 Item {
     id: root
+
+    required property ScreenState screenState
+    property bool cardOpen: false
+    readonly property bool available: visible && screenState.dashboard && screenState.dashboardTab === 0
+        && DualSense.connected && !DualSense.poweringOff && !button.pressed
+    onAvailableChanged: if (!available) cardOpen = false
 
     anchors.top: parent.top
     anchors.bottom: parent.bottom
@@ -114,9 +118,39 @@ Item {
                     DualSense.powerOff();
             }
         }
+    }
 
-        ToolTip.visible: button.containsMouse && !button.pressed && !button.disabled
-        ToolTip.text: "DualSense · " + Strings.percentOne(DualSense.percentage) + "\nHold to power off"
+    Timer {
+        interval: 350
+        running: root.available && button.containsMouse && !root.cardOpen
+        onTriggered: root.cardOpen = true
+    }
+
+    Timer {
+        interval: 300
+        running: root.cardOpen && !button.containsMouse && !bridge.hovered && !card.engaged
+        onTriggered: root.cardOpen = false
+    }
+
+    Item {
+        visible: root.cardOpen
+        x: card.x + card.width
+        width: controller.x + controller.width / 2 - x
+        y: controller.y
+        height: controller.height
+        HoverHandler { id: bridge }
+    }
+
+    DualSenseCard {
+        id: card
+
+        anchors.right: parent.left
+        anchors.rightMargin: Tokens.spacing.medium
+        anchors.bottom: parent.bottom
+        screenState: root.screenState
+        opened: root.cardOpen
+        chargeColour: controller.fgColour
+        onDismiss: root.cardOpen = false
     }
 
     component Resource: CircularProgress {
