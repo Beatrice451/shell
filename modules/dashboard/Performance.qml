@@ -14,6 +14,21 @@ Item {
     id: root
 
     property string expanded: ""
+    // Keep the last page in place while the lower row returns.
+    property real page: 0
+    property real reveal: expanded ? 1 : 0
+    readonly property real departure: Math.min(1, reveal / 0.55)
+    readonly property real arrival: Math.max(0, (reveal - 0.46) / 0.54)
+
+    Behavior on reveal {
+        Anim { type: Anim.Standard }
+    }
+
+    Behavior on page {
+        enabled: root.reveal > 0
+        Anim { type: Anim.SlowEffects }
+    }
+
     readonly property bool hasCpu: visible && cpuCard.active && cpuCard.item !== null
     readonly property bool hasGpu: visible && gpuCard.active && gpuCard.item !== null && Gpu.type === GpuType.Nvidia
     readonly property string targetCard: hasCpu && cpuHover.hovered ? "cpu" : hasGpu && gpuHover.hovered ? "gpu" : ""
@@ -125,11 +140,17 @@ Item {
             }
 
             RowLayout {
+                id: lowerRow
+
+                clip: true
+                enabled: !root.expanded && root.reveal === 0
+                opacity: 1 - root.departure * root.departure
                 spacing: Tokens.spacing.medium
                 visible: storageCard.active || networkCard.active || memoryCard.active
 
                 WrappedLoader {
                     id: storageCard
+                    transform: Translate { x: -(storageCard.x + storageCard.width) * root.departure }
 
                     active: Config.dashboard.performance.showStorage
                     sourceComponent: StorageCard {}
@@ -137,6 +158,7 @@ Item {
 
                 WrappedLoader {
                     id: networkCard
+                    transform: Translate { y: lowerRow.height * root.departure }
 
                     active: Config.dashboard.performance.showNetwork
                     sourceComponent: NetworkCard {}
@@ -144,6 +166,7 @@ Item {
 
                 WrappedLoader {
                     id: memoryCard
+                    transform: Translate { x: (lowerRow.width - memoryCard.x) * root.departure }
 
                     active: Config.dashboard.performance.showMemory
                     sourceComponent: MemoryCard {}
@@ -160,49 +183,62 @@ Item {
 
     Timer {
         id: openTimer
-        interval: 350
-        onTriggered: root.expanded = root.targetCard
+        interval: root.expanded ? 160 : 350
+        onTriggered: {
+            root.page = root.targetCard === "gpu" ? 1 : 0;
+            root.expanded = root.targetCard;
+        }
     }
 
     Timer {
         interval: 300
-        running: root.expanded !== "" && !root.targetCard && !cpuDetails.hovered && !gpuDetails.hovered
+        running: root.expanded !== "" && !root.targetCard && !rowHover.hovered
         onTriggered: root.expanded = ""
     }
 
-    DetailsLoader {
-        id: cpuDetails
-        opened: root.expanded === "cpu"
-        transformOrigin: Item.TopLeft
-        sourceComponent: CpuDetailsCard { opened: cpuDetails.opened }
-    }
-
-    DetailsLoader {
-        id: gpuDetails
-        opened: root.expanded === "gpu"
-        transformOrigin: Item.TopRight
-        sourceComponent: GpuDetailsCard { opened: gpuDetails.opened }
-    }
-
-    component DetailsLoader: Loader {
-        id: details
-        required property bool opened
-        readonly property bool hovered: opened && (item?.hovered ?? false)
-        property real reveal: opened ? 1 : 0
+    Item {
+        id: stage
 
         anchors.left: parent.left
         anchors.bottom: parent.bottom
         width: mainColumn.width
-        height: Math.min(root.height, Math.max(232, root.height - Math.max(cpuCard.height, gpuCard.height) - Tokens.spacing.medium))
-        active: opened || reveal > 0
-        enabled: opened
-        opacity: reveal
-        scale: 0.93 + 0.07 * reveal
-        z: opened ? 2 : 1
+        height: lowerRow.visible ? lowerRow.height : root.height
+        clip: true
+        visible: root.reveal > 0
+        enabled: root.expanded !== ""
 
-        Behavior on reveal {
-            Anim { type: details.opened ? Anim.DefaultEffects : Anim.FastEffects }
+        // The hit area stays still as the two pages slide past the pointer.
+        HoverHandler { id: rowHover }
+
+        DetailsLoader {
+            id: cpuDetails
+            pageIndex: 0
+            opened: root.expanded === "cpu"
+            sourceComponent: CpuDetailsCard { opened: cpuDetails.opened }
         }
+
+        DetailsLoader {
+            id: gpuDetails
+            pageIndex: 1
+            opened: root.expanded === "gpu"
+            sourceComponent: GpuDetailsCard { opened: gpuDetails.opened }
+        }
+    }
+
+    component DetailsLoader: Loader {
+        required property int pageIndex
+        required property bool opened
+
+        width: stage.width
+        height: stage.height
+        x: (pageIndex - root.page) * (width + Tokens.spacing.medium)
+        active: opened || (root.reveal > 0 && Math.abs(pageIndex - root.page) < 1)
+        enabled: opened
+        opacity: root.arrival
+        scale: 0.61 + 0.39 * root.arrival
+        transformOrigin: Item.Center
+        layer.enabled: root.arrival > 0 && root.arrival < 1
+        layer.smooth: true
     }
 
     component WrappedLoader: Loader {

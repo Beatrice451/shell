@@ -16,14 +16,12 @@ StyledRect {
     id: root
 
     required property bool opened
-    readonly property bool hovered: hover.hovered
     readonly property var sample: stats.sample
     readonly property color accent: Colours.palette.m3secondary
     readonly property var engineNames: ["GPU usage", "Memory activity", "Video encode", "Video decode"]
 
     radius: Tokens.rounding.extraLarge
-    color: Colours.tPalette.m3surfaceContainerHigh
-    border.color: Colours.palette.m3outlineVariant
+    color: Colours.tPalette.m3surfaceContainer
 
     function fmt(n: real, digits: int, unit: string): string {
         return Number.isFinite(n) ? n.toFixed(digits) + unit : "—";
@@ -34,7 +32,6 @@ StyledRect {
         running: root.opened
     }
 
-    HoverHandler { id: hover }
     MouseArea {
         anchors.fill: parent
         acceptedButtons: Qt.AllButtons
@@ -129,14 +126,20 @@ StyledRect {
     }
 
     component Meter: RowLayout {
+        required property string icon
         required property string label
         required property real amount
         required property real limit
         required property string reading
         Layout.fillWidth: true
         spacing: Tokens.spacing.medium
+        MaterialIcon {
+            text: parent.icon
+            fontStyle: Tokens.font.icon.small
+            color: root.accent
+        }
         StyledText {
-            Layout.preferredWidth: 122
+            Layout.preferredWidth: 106
             text: parent.label
             font: Tokens.font.label.large
         }
@@ -173,30 +176,35 @@ StyledRect {
                 Layout.fillWidth: true
                 spacing: Tokens.spacing.extraSmall
                 Meter {
+                    icon: "memory"
                     label: "VRAM"
                     amount: root.sample["memory.used"] ?? NaN
                     limit: root.sample["memory.total"] ?? NaN
                     reading: root.fmt(amount / 1024, 2, "") + " / " + root.fmt(limit / 1024, 2, " GiB")
                 }
                 Meter {
+                    icon: "bolt"
                     label: "Power"
                     amount: root.sample["power.draw"] ?? NaN
                     limit: root.sample["power.limit"] ?? NaN
                     reading: root.fmt(amount, 1, "") + " / " + root.fmt(limit, 0, " W")
                 }
                 Meter {
+                    icon: "mode_fan"
                     label: "Fan"
                     amount: root.sample["fan.speed"] ?? NaN
                     limit: 100
                     reading: root.fmt(amount, 0, "%")
                 }
                 Meter {
+                    icon: "speed"
                     label: "GPU clock"
                     amount: root.sample["clocks.gr"] ?? NaN
                     limit: root.sample["clocks.max.gr"] ?? NaN
                     reading: root.fmt(amount, 0, " MHz")
                 }
                 Meter {
+                    icon: "timer"
                     label: "Mem clock"
                     amount: root.sample["clocks.mem"] ?? NaN
                     limit: root.sample["clocks.max.mem"] ?? NaN
@@ -216,6 +224,7 @@ StyledRect {
                 Chart { engine: 0 }
                 RowLayout {
                     Layout.fillWidth: true
+                    MaterialIcon { text: "swap_horiz"; color: root.accent }
                     StyledText {
                         Layout.fillWidth: true
                         text: "PCIe " + root.fmt(root.sample["pcie.link.gen.current"] ?? NaN, 0, "") + " ×" + root.fmt(root.sample["pcie.link.width.current"] ?? NaN, 0, "")
@@ -227,10 +236,13 @@ StyledRect {
                     MaterialIcon { text: "thermometer"; color: root.accent }
                     StyledText { text: root.fmt(root.sample["temperature.gpu"] ?? NaN, 0, "°C") }
                 }
-                StyledText {
-                    text: "Driver  " + (root.sample.driver_version ?? "—")
-                    color: Colours.palette.m3onSurfaceVariant
-                    font: Tokens.font.label.medium
+                RowLayout {
+                    MaterialIcon { text: "settings"; color: root.accent }
+                    StyledText {
+                        text: "Driver  " + (root.sample.driver_version ?? "—")
+                        color: Colours.palette.m3onSurfaceVariant
+                        font: Tokens.font.label.medium
+                    }
                 }
             }
         }
@@ -245,7 +257,7 @@ StyledRect {
         Layout.fillHeight: true
         Layout.preferredWidth: 1
         Layout.preferredHeight: 1
-        color: Colours.palette.m3surfaceContainer
+        color: Colours.palette.m3surfaceContainerHigh
         radius: Tokens.rounding.medium
 
         RowLayout {
@@ -254,6 +266,11 @@ StyledRect {
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.margins: Tokens.padding.small
+            MaterialIcon {
+                text: ["monitoring", "memory", "video_settings", "movie"][graph.engine]
+                color: graph.ink
+                fontStyle: Tokens.font.icon.small
+            }
             StyledText {
                 Layout.fillWidth: true
                 text: root.engineNames[graph.engine]

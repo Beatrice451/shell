@@ -15,21 +15,18 @@ StyledRect {
     id: root
 
     required property bool opened
-    readonly property bool hovered: hover.hovered
     readonly property int rowCount: Math.max(1, Math.ceil(stats.rows.length / 2))
     readonly property bool paired: stats.threads && stats.topology.length === rowCount && stats.topology.every(group => group.length === 2)
     readonly property real gap: Tokens.spacing.large
 
     radius: Tokens.rounding.extraLarge
-    color: Colours.tPalette.m3surfaceContainerHigh
-    border.color: Colours.palette.m3outlineVariant
+    color: Colours.tPalette.m3surfaceContainer
 
     CpuDetails {
         id: stats
         running: root.opened
     }
 
-    HoverHandler { id: hover }
     MouseArea {
         anchors.fill: parent
         acceptedButtons: Qt.AllButtons
@@ -192,6 +189,11 @@ StyledRect {
             spacing: Tokens.spacing.extraSmall
 
             RowLayout {
+                MaterialIcon {
+                    text: "monitor_heart"
+                    fontStyle: Tokens.font.icon.small
+                    color: Colours.palette.m3primary
+                }
                 StyledText {
                     Layout.fillWidth: true
                     text: "CPU history"
@@ -210,12 +212,13 @@ StyledRect {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 radius: Tokens.rounding.small
-                color: Colours.palette.m3surfaceContainer
+                color: Colours.palette.m3surfaceContainerHigh
                 clip: true
                 SparklineItem {
                     id: chart
                     anchors.fill: parent
                     anchors.margins: Tokens.padding.small
+                    anchors.topMargin: Tokens.padding.largeIncreased
                     line1: stats.history
                     line1Color: Colours.palette.m3primary
                     line1FillAlpha: 0.18
@@ -239,16 +242,24 @@ StyledRect {
                     color: Colours.palette.m3onSurfaceVariant
                 }
             }
-            Metric { label: "Average"; reading: stats.ghz(stats.mean) }
-            Metric { label: "Peak"; reading: stats.ghz(stats.peak) }
-            Metric { label: "Load avg"; reading: stats.loadAverage }
+            Metric { icon: "speed"; label: "Average"; reading: stats.ghz(stats.mean) }
+            Metric { icon: "trending_up"; label: "Peak"; reading: stats.ghz(stats.peak) }
+            Metric { icon: "monitoring"; label: "Load avg"; reading: stats.loadAverage }
         }
     }
 
     component Metric: RowLayout {
+        required property string icon
         required property string label
         required property string reading
         Layout.fillWidth: true
+        spacing: Tokens.spacing.small
+
+        MaterialIcon {
+            text: parent.icon
+            fontStyle: Tokens.font.icon.small
+            color: Colours.palette.m3primary
+        }
 
         StyledText {
             Layout.fillWidth: true
