@@ -11,6 +11,7 @@ import qs.components.controls
 import qs.services
 import qs.modules.launcher.items
 import qs.modules.launcher.services
+import "services/ClipboardModel.js" as ClipboardModel
 
 // Ported from Caelestia PR #1298's ClipboardList.qml: category tabs over the
 // history rows, an item counter, a clear-all with a confirm dialog, and
@@ -31,6 +32,7 @@ Item {
     readonly property alias count: listView.count
 
     property bool isCategoryChange: false
+    property bool selectAfterRefresh: false
     property alias deletedItemIndex: listView.deletedItemIndex
     property string previousCategory: "all"
     property var pendingModelUpdate: null
@@ -79,51 +81,37 @@ Item {
     function filterAndSortItems(): var {
         const pattern = new RegExp("^" + GlobalConfig.launcher.actionPrefix.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + "clipboard\\s*", "i");
         const query = root.search.text.replace(pattern, "").trim();
-        let items = Clipboard.history;
-
-        if (root.activeCategory === "images") {
-            items = items.filter(item => item.isImage);
-        } else if (root.activeCategory === "misc") {
-            items = items.filter(item => !item.isImage);
-        }
-
-        if (query) {
-            const lowerQuery = query.toLowerCase();
-            items = items.filter(item => item.content.toLowerCase().includes(lowerQuery));
-        }
-
-        items.sort((a, b) => {
-            if (a.isPinned && !b.isPinned)
-                return -1;
-            if (!a.isPinned && b.isPinned)
-                return 1;
-            return a.index - b.index;
-        });
-
-        return items;
+        return ClipboardModel.visibleItems(Clipboard.history, root.activeCategory, query);
     }
 
     function updateModel(): void {
-        model.values = root.filterAndSortItems();
+        if (!root.selectAfterRefresh)
+            model.values = root.filterAndSortItems();
     }
 
-    function selectFirstItem(): void {
+    function selectItem(index: int): void {
         listView.hoveredItem = null;
         listView.lastInteraction = "keyboard";
-        if (listView.count > 0) {
-            listView.currentIndex = 0;
-            listView.positionViewAtBeginning();
+        if (index >= 0 && index < listView.count) {
+            listView.currentIndex = index;
+            listView.positionViewAtIndex(index, ListView.Contain);
         }
+    }
+
+    function refreshSelection(): void {
+        root.selectAfterRefresh = true;
+        root.pendingModelUpdate = null;
+        root.isCategoryChange = false;
+        listView.hoveredItem = null;
+        listView.lastInteraction = "keyboard";
+        model.values = [];
+        Clipboard.refresh();
     }
 
     implicitWidth: Tokens.sizes.launcher.itemWidth
     implicitHeight: toolbarBg.height + listView.implicitHeight + Tokens.spacing.small
 
-    Component.onCompleted: {
-        Clipboard.refresh();
-        updateModel();
-        selectFirstItem();
-    }
+    Component.onCompleted: root.refreshSelection()
 
     StyledRect {
         id: toolbarBg
@@ -351,7 +339,7 @@ Item {
         highlightRangeMode: ListView.ApplyRange
 
         onCountChanged: if (count > 0 && currentIndex < 0)
-            root.selectFirstItem()
+            root.selectItem(0)
 
         onHoveredItemChanged: if (!hoveredItem)
             lastInteraction = "keyboard"
@@ -414,7 +402,15 @@ Item {
 
     Connections {
         function onHistoryChanged(): void {
+            const selectNewest = root.selectAfterRefresh;
+            root.selectAfterRefresh = false;
             root.updateModel();
+            if (selectNewest) {
+                const items = model.values;
+                const newest = ClipboardModel.newestIndex(items);
+                listView.forceLayout();
+                root.selectItem(newest);
+            }
         }
 
         target: Clipboard
@@ -423,7 +419,7 @@ Item {
     Connections {
         function onLauncherChanged(): void {
             if (root.screenState.launcher)
-                root.selectFirstItem();
+                root.refreshSelection();
         }
 
         target: root.screenState
@@ -439,7 +435,7 @@ Item {
 
     Connections {
         function onActiveCategoryChanged(): void {
-            if (root.previousCategory !== root.activeCategory && root.search.text.startsWith(GlobalConfig.launcher.actionPrefix + "clipboard")) {
+            if (!root.selectAfterRefresh && root.previousCategory !== root.activeCategory && root.search.text.startsWith(GlobalConfig.launcher.actionPrefix + "clipboard")) {
                 if (categoryChangeAnimation.running) {
                     categoryChangeAnimation.stop();
                     listView.opacity = 1;
@@ -483,7 +479,7 @@ Item {
                     model.values = root.pendingModelUpdate;
                     root.pendingModelUpdate = null;
                     if (root.isCategoryChange) {
-                        root.selectFirstItem();
+                        root.selectItem(0);
                         root.isCategoryChange = false;
                     }
                 }

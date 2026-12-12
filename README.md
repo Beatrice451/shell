@@ -68,6 +68,8 @@ For home-manager, you can also use Caelestia's Home Manager module (explained in
 
 ### Manual installation
 
+The optional web app and TUI shortcut installers use `desktop-file-utils` for validation and Python 3 for command argument parsing.
+
 Dependencies:
 
 - [`caelestia-cli`](https://github.com/caelestia-dots/cli)
@@ -238,6 +240,16 @@ the menu (`Trigger > Clipboard History`). Requires the `cliphist store` watcher 
 
 Selecting an image entry shows it at full size in a preview panel beside the launcher; disable that
 with `launcher.clipboard.showPreview`, or the whole view with `launcher.clipboard.enabled`.
+
+Copied images preview locally. For remote images, approve the network request in the preview panel.
+Opening an image creates a private runtime file that expires after an hour with a systemd user session.
+Without a user session timer, subsequent image operations sweep expired files.
+
+### Launcher regression tests
+
+Run `node --test tests/launcher.cjs` for search, clipboard selection and picker layout.
+Run `bash tests/launcher-helpers.sh` for shortcut validation and private image handling.
+The helper tests use a temporary home and mock the viewer, shell and clipboard commands.
 
 ## Updating
 
