@@ -10,6 +10,8 @@ import qs.services
 StyledRect {
     id: root
 
+    property bool animateMeters: true
+
     color: Colours.tPalette.m3surfaceContainer
     radius: Tokens.rounding.extraLarge
 
@@ -53,6 +55,13 @@ StyledRect {
             SparklineItem {
                 id: sparkline
 
+                readonly property bool canSlide: root.visible && root.animateMeters
+                onCanSlideChanged: {
+                    if (!canSlide) {
+                        slideAnim.stop();
+                        slideProgress = 1;
+                    }
+                }
                 property real targetMax: 1024
                 property real smoothMax: targetMax
 
@@ -65,11 +74,13 @@ StyledRect {
                 line2FillAlpha: 0.2
                 maxValue: smoothMax
                 historyLength: NetworkUsage.historyLength
+                slideProgress: 1
 
                 Connections {
                     function onValuesChanged(): void {
                         sparkline.targetMax = Math.max(NetworkUsage.downloadBuffer.maximum, NetworkUsage.uploadBuffer.maximum, 1024);
-                        slideAnim.restart();
+                        if (sparkline.canSlide && NetworkUsage.downloadBuffer.count > 1)
+                            slideAnim.restart();
                     }
 
                     target: NetworkUsage.downloadBuffer
@@ -83,11 +94,12 @@ StyledRect {
                     from: 0
                     to: 1
                     easing.type: Easing.Linear
-                    duration: GlobalConfig.dashboard.resourceUpdateInterval
+                    duration: Math.min(150, GlobalConfig.dashboard.resourceUpdateInterval)
                 }
 
                 Behavior on smoothMax {
-                    Anim {}
+                    enabled: sparkline.canSlide
+                    NumberAnimation { duration: slideAnim.duration; easing.type: Easing.OutQuad }
                 }
             }
 

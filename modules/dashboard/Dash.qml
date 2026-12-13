@@ -1,3 +1,4 @@
+import QtQuick
 import QtQuick.Layouts
 import Caelestia.Config
 import qs.components
@@ -43,31 +44,72 @@ GridLayout {
         }
     }
 
-    Rect {
+    Item {
+        id: stage
+
         Layout.row: 1
-        Layout.preferredWidth: dateTime.implicitWidth
-        Layout.fillHeight: true
-
-        radius: Tokens.rounding.large
-
-        DateTime {
-            id: dateTime
-        }
-    }
-
-    Rect {
-        Layout.row: 1
-        Layout.column: 1
-        Layout.columnSpan: 3
+        Layout.column: 0
+        Layout.columnSpan: 4
         Layout.fillWidth: true
         Layout.preferredHeight: calendar.implicitHeight
+        clip: true
 
-        radius: Tokens.rounding.extraLarge
+        property real reveal: resources.cardOpen ? 1 : 0
+        readonly property real departure: Math.min(1, reveal / 0.55)
+        readonly property real arrival: Math.max(0, (reveal - 0.46) / 0.54)
 
-        Calendar {
-            id: calendar
+        Behavior on reveal {
+            Anim { type: Anim.Standard }
+        }
 
+        HoverHandler {
+            id: stageHover
+            enabled: resources.cardOpen
+        }
+
+        Rect {
+            id: clockTile
+
+            width: dateTime.implicitWidth
+            height: parent.height
+            radius: Tokens.rounding.large
+            opacity: 1 - stage.departure * stage.departure
+            transform: Translate { x: -clockTile.width * stage.departure }
+
+            DateTime {
+                id: dateTime
+            }
+        }
+
+        Rect {
+            anchors.left: clockTile.right
+            anchors.leftMargin: root.columnSpacing
+            anchors.right: parent.right
+            height: parent.height
+            radius: Tokens.rounding.extraLarge
+            enabled: stage.reveal === 0 && !resources.cardOpen
+            opacity: clockTile.opacity
+            transform: Translate { y: stage.height * stage.departure }
+
+            Calendar {
+                id: calendar
+                screenState: root.screenState
+            }
+        }
+
+        DualSenseCard {
+            id: card
+
+            anchors.fill: parent
             screenState: root.screenState
+            opened: resources.cardOpen
+            chargeColour: resources.chargeColour
+            visible: stage.arrival > 0
+            opacity: stage.arrival
+            scale: 0.61 + 0.39 * stage.arrival
+            layer.enabled: stage.arrival > 0 && stage.arrival < 1
+            layer.smooth: true
+            onDismiss: resources.cardOpen = false
         }
     }
 
@@ -81,6 +123,7 @@ GridLayout {
 
         Resources {
             id: resources
+            cardEngaged: stageHover.hovered || card.dragging
             screenState: root.screenState
         }
     }

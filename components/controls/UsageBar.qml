@@ -19,8 +19,8 @@ StyledRect {
         radius: height / 2
         color: root.accent
 
-        Behavior on width {
-            Anim { type: Anim.DefaultEffects }
+        MeterBehavior on width {
+            animateChanges: root.visible
         }
     }
 }

@@ -12,6 +12,8 @@ import qs.utils
 StyledRect {
     id: root
 
+    property bool animateMeters: true
+
     readonly property color accent: Colours.palette.m3secondary
     readonly property real percentage: Storage.primaryDisk?.perc ?? 0
 
@@ -41,14 +43,16 @@ StyledRect {
             spacing: Tokens.spacing.large
 
             CircularProgress {
+                id: gauge
                 fgColour: root.accent
                 value: root.percentage
                 implicitSize: usageColumn.implicitHeight + thickness + Tokens.padding.large * 2
                 startAngle: -225
                 sweepAngle: 270
 
-                Behavior on clampedVal {
-                    Anim {}
+                MeterBehavior on clampedVal {
+                    pixelsPerUnit: gauge.arcRadius * gauge.sweepAngle * Math.PI / 180
+                    animateChanges: root.visible && root.animateMeters
                 }
 
                 ColumnLayout {

@@ -20,6 +20,7 @@ ProgressBar {
     property color fgColour: Colours.palette.m3primary
     property color bgColour: Colours.palette.m3secondaryContainer
 
+    property bool adaptiveMeter: false
     property bool wavy
     property bool wavePaused
     property int waveFrequency: 6
@@ -128,8 +129,9 @@ ProgressBar {
                 anchors.left: parent.left
                 Component.onCompleted: implicitWidth = Qt.binding(() => parent.width * root.visualPosition)
 
-                Behavior on implicitWidth {
-                    Anim {}
+                MeterBehavior on implicitWidth {
+                    adaptive: root.adaptiveMeter
+                    animateChanges: root.visible
                 }
             }
         }

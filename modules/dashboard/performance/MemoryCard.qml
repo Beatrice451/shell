@@ -11,6 +11,8 @@ import qs.utils
 StyledRect {
     id: root
 
+    property bool animateMeters: true
+
     readonly property color accent: Colours.palette.m3tertiary
 
     color: Colours.tPalette.m3surfaceContainer
@@ -47,6 +49,7 @@ StyledRect {
         }
 
         CircularProgress {
+            id: gauge
             Layout.topMargin: Tokens.spacing.large
             Layout.alignment: Qt.AlignHCenter
             implicitSize: usageColumn.implicitHeight + thickness + Tokens.padding.largeIncreased * 2
@@ -56,8 +59,9 @@ StyledRect {
             fgColour: root.accent
             value: Memory.percentage
 
-            Behavior on clampedVal {
-                Anim {}
+            MeterBehavior on clampedVal {
+                pixelsPerUnit: gauge.arcRadius * gauge.sweepAngle * Math.PI / 180
+                animateChanges: root.visible && root.animateMeters
             }
 
             ColumnLayout {

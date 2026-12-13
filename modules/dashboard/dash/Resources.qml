@@ -11,6 +11,8 @@ Item {
     id: root
 
     required property ScreenState screenState
+    required property bool cardEngaged
+    readonly property color chargeColour: controller.fgColour
     property bool cardOpen: false
     readonly property bool available: visible && screenState.dashboard && screenState.dashboardTab === 0
         && DualSense.connected && !DualSense.poweringOff && !button.pressed
@@ -128,29 +130,17 @@ Item {
 
     Timer {
         interval: 300
-        running: root.cardOpen && !button.containsMouse && !bridge.hovered && !card.engaged
+        running: root.cardOpen && !button.containsMouse && !bridge.hovered && !root.cardEngaged
         onTriggered: root.cardOpen = false
     }
 
     Item {
         visible: root.cardOpen
-        x: card.x + card.width
+        x: -Tokens.spacing.medium
         width: controller.x + controller.width / 2 - x
         y: controller.y
         height: controller.height
         HoverHandler { id: bridge }
-    }
-
-    DualSenseCard {
-        id: card
-
-        anchors.right: parent.left
-        anchors.rightMargin: Tokens.spacing.medium
-        anchors.bottom: parent.bottom
-        screenState: root.screenState
-        opened: root.cardOpen
-        chargeColour: controller.fgColour
-        onDismiss: root.cardOpen = false
     }
 
     component Resource: CircularProgress {

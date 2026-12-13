@@ -153,7 +153,7 @@ Item {
                     transform: Translate { x: -(storageCard.x + storageCard.width) * root.departure }
 
                     active: Config.dashboard.performance.showStorage
-                    sourceComponent: StorageCard {}
+                    sourceComponent: StorageCard { animateMeters: lowerRow.enabled }
                 }
 
                 WrappedLoader {
@@ -161,7 +161,7 @@ Item {
                     transform: Translate { y: lowerRow.height * root.departure }
 
                     active: Config.dashboard.performance.showNetwork
-                    sourceComponent: NetworkCard {}
+                    sourceComponent: NetworkCard { animateMeters: lowerRow.enabled }
                 }
 
                 WrappedLoader {
@@ -169,7 +169,7 @@ Item {
                     transform: Translate { x: (lowerRow.width - memoryCard.x) * root.departure }
 
                     active: Config.dashboard.performance.showMemory
-                    sourceComponent: MemoryCard {}
+                    sourceComponent: MemoryCard { animateMeters: lowerRow.enabled }
                 }
             }
         }

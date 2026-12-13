@@ -6,6 +6,7 @@ import Quickshell.Services.UPower
 import Caelestia.Config
 import qs.components
 import qs.components.controls
+import qs.modules.dashboard.performance as Performance
 import qs.services
 import qs.utils
 
@@ -15,25 +16,13 @@ StyledRect {
     required property ScreenState screenState
     required property bool opened
     required property color chargeColour
-    readonly property bool engaged: hover.hovered || picker.dragging || brightness.dragging
-    property real reveal: opened ? 1 : 0
+    readonly property bool dragging: picker.dragging || brightness.dragging
     signal dismiss()
 
-    width: 332
-    height: body.implicitHeight + 2 * Tokens.padding.large
-    radius: Tokens.rounding.large
-    color: Colours.tPalette.m3surfaceContainerHigh
-    border.color: Colours.palette.m3outlineVariant
-    visible: reveal > 0
+    radius: Tokens.rounding.extraLarge
+    color: Colours.tPalette.m3surfaceContainer
     enabled: opened
-    opacity: reveal
-    scale: 0.85 + 0.15 * reveal
-    transformOrigin: Item.BottomRight
-    readonly property real slideOffset: Tokens.spacing.medium
-    transform: Translate { x: (1 - root.reveal) * root.slideOffset }
-    Behavior on reveal { Anim { type: root.opened ? Anim.DefaultEffects : Anim.FastEffects } }
 
-    HoverHandler { id: hover }
     MouseArea {
         anchors.fill: parent
         acceptedButtons: Qt.AllButtons
@@ -51,12 +40,13 @@ StyledRect {
     onOpenedChanged: if (!opened) hex.focus = false
 
     Column {
-        id: body
+        id: controls
 
-        anchors.centerIn: parent
-        width: parent.width - 2 * Tokens.padding.large
+        anchors.left: parent.left
+        anchors.leftMargin: Tokens.padding.large
+        anchors.verticalCenter: parent.verticalCenter
+        width: Math.min(200, parent.width * 0.39)
         spacing: Tokens.spacing.small
-        opacity: Math.max(0, 2 * root.reveal - 1)
 
         RowLayout {
             width: parent.width
@@ -84,25 +74,30 @@ StyledRect {
                     font: Tokens.font.label.medium
                 }
             }
+        }
+
+        RowLayout {
+            width: parent.width
+            spacing: Tokens.spacing.small
+
+            StyledRect {
+                Layout.fillWidth: true
+                implicitHeight: 5
+                radius: height / 2
+                color: Colours.palette.m3surfaceContainerHighest
+                StyledRect {
+                    height: parent.height
+                    width: parent.width * DualSense.percentage
+                    radius: parent.radius
+                    color: root.chargeColour
+                    Behavior on width { Anim {} }
+                }
+            }
 
             StyledText {
                 text: Strings.percentOne(DualSense.percentage)
                 color: root.chargeColour
-                font: Tokens.font.title.large
-            }
-        }
-
-        StyledRect {
-            width: parent.width
-            height: 5
-            radius: height / 2
-            color: Colours.palette.m3surfaceContainerHighest
-            StyledRect {
-                height: parent.height
-                width: parent.width * DualSense.percentage
-                radius: parent.radius
-                color: root.chargeColour
-                Behavior on width { Anim {} }
+                font: Tokens.font.title.small
             }
         }
 
@@ -132,174 +127,14 @@ StyledRect {
             opacity: enabled ? 1 : 0.38
             Behavior on opacity { Anim { type: Anim.FastEffects } }
 
-            StyledRect {
-                id: modes
+            Performance.DetailTabs {
                 width: parent.width
-                height: 34
-                radius: height / 2
-                color: Colours.palette.m3surfaceContainerLowest
-                StyledRect {
-                    x: DualSenseLightbar.theme ? width + 3 : 3
-                    y: 3
-                    width: (parent.width - 6) / 2
-                    height: parent.height - 6
-                    radius: height / 2
-                    color: Colours.palette.m3secondaryContainer
-                    Behavior on x { Anim {} }
-                }
-                Repeater {
-                    model: ["Manual", "Theme"]
-                    delegate: Item {
-                        required property int index
-                        required property string modelData
-                        x: index * width
-                        width: modes.width / 2
-                        height: modes.height
-                        StyledText {
-                            anchors.centerIn: parent
-                            text: parent.modelData
-                            font: Tokens.font.label.large
-                            color: parent.index === Number(DualSenseLightbar.theme) ? Colours.palette.m3onSecondaryContainer : Colours.palette.m3onSurfaceVariant
-                        }
-                        StateLayer {
-                            radius: height / 2
-                            onClicked: {
-                                hex.focus = false;
-                                DualSenseLightbar.theme = parent.index === 1;
-                                DualSenseLightbar.changed();
-                            }
-                        }
-                    }
-                }
-            }
-
-            Item {
-                width: parent.width
-                height: DualSenseLightbar.theme ? 80 : manual.implicitHeight
-                clip: resizing.running
-                Behavior on height { Anim { id: resizing; type: Anim.DefaultEffects } }
-
-                Column {
-                    id: manual
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: parent.width
-                    spacing: Tokens.spacing.small
-                    enabled: !DualSenseLightbar.theme
-                    opacity: enabled ? 1 : 0
-                    visible: opacity > 0
-                    Behavior on opacity { Anim { type: Anim.FastEffects } }
-
-                    ColourPicker {
-                        id: picker
-                        width: parent.width - 16
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        colour: DualSenseLightbar.manual
-                        onPicked: (value, finalChoice) => {
-                            hex.focus = false;
-                            DualSenseLightbar.choose(value, finalChoice);
-                        }
-                    }
-
-                    RowLayout {
-                        width: parent.width
-                        spacing: Tokens.spacing.small
-                        StyledRect {
-                            implicitWidth: 26
-                            implicitHeight: 26
-                            radius: width / 2
-                            color: DualSenseLightbar.manual
-                            border.color: Colours.palette.m3outlineVariant
-                        }
-                        TextFieldBase {
-                            id: hex
-                            Layout.preferredWidth: 90
-                            Layout.preferredHeight: 32
-                            horizontalAlignment: TextInput.AlignHCenter
-                            hoverEnabled: true
-                            selectByMouse: true
-                            maximumLength: 7
-                            background: StyledRect {
-                                radius: Tokens.rounding.small
-                                color: Colours.palette.m3surfaceContainerLowest
-                                border.color: hex.focus ? Colours.palette.m3primary : "transparent"
-                            }
-                            Binding {
-                                target: hex
-                                property: "text"
-                                value: DualSenseLightbar.manual.toString().toUpperCase()
-                                when: !hex.focus
-                                restoreMode: Binding.RestoreNone
-                            }
-                            onTextEdited: {
-                                if (/^#?[0-9a-f]{6}$/i.test(text))
-                                    DualSenseLightbar.choose("#" + text.replace("#", ""), true);
-                            }
-                            onAccepted: focus = false
-                            Keys.onEscapePressed: { focus = false; root.dismiss(); }
-                        }
-                        Item { Layout.fillWidth: true }
-                        Repeater {
-                            model: DualSenseLightbar.history
-                            delegate: StyledRect {
-                                required property string modelData
-                                implicitWidth: 18
-                                implicitHeight: 18
-                                radius: width / 2
-                                color: modelData
-                                border.color: DualSenseLightbar.manual.toString() === modelData ? Colours.palette.m3onSurface : Colours.palette.m3outlineVariant
-                                scale: swatch.containsMouse ? 1.15 : 1
-                                Behavior on scale { Anim { type: Anim.FastSpatial } }
-                                StateLayer {
-                                    id: swatch
-                                    radius: width / 2
-                                    onClicked: {
-                                        hex.focus = false;
-                                        DualSenseLightbar.choose(parent.modelData, true);
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-
-                RowLayout {
-                    anchors.fill: parent
-                    enabled: DualSenseLightbar.theme
-                    opacity: enabled ? 1 : 0
-                    visible: opacity > 0
-                    Behavior on opacity { Anim { type: Anim.FastEffects } }
-                    Repeater {
-                        model: ["Primary", "Secondary", "Tertiary"]
-                        delegate: StyledRect {
-                            required property int index
-                            required property string modelData
-                            Layout.fillWidth: true
-                            Layout.preferredWidth: 1
-                            implicitHeight: 72
-                            radius: Tokens.rounding.medium
-                            color: DualSenseLightbar.accents[index]
-                            Column {
-                                anchors.centerIn: parent
-                                MaterialIcon {
-                                    anchors.horizontalCenter: parent.horizontalCenter
-                                    text: DualSenseLightbar.accent === parent.parent.index ? "check_circle" : "circle"
-                                    color: Colours.on(parent.parent.color)
-                                }
-                                StyledText {
-                                    text: parent.parent.modelData
-                                    font: Tokens.font.label.medium
-                                    color: Colours.on(parent.parent.color)
-                                }
-                            }
-                            StateLayer {
-                                radius: parent.radius
-                                onClicked: {
-                                    DualSenseLightbar.accent = parent.index;
-                                    DualSenseLightbar.changed();
-                                }
-                            }
-                        }
-                    }
+                labels: ["Manual", "Theme"]
+                currentIndex: Number(DualSenseLightbar.theme)
+                onSelected: index => {
+                    hex.focus = false;
+                    DualSenseLightbar.theme = index === 1;
+                    DualSenseLightbar.changed();
                 }
             }
 
@@ -318,7 +153,7 @@ StyledRect {
                     }
                 }
                 StyledText {
-                    Layout.preferredWidth: 44
+                    Layout.preferredWidth: 60
                     horizontalAlignment: Text.AlignRight
                     text: Strings.percentOne(DualSenseLightbar.brightness)
                     font: Tokens.font.label.large
@@ -326,10 +161,179 @@ StyledRect {
             }
         }
         StyledText {
-            anchors.horizontalCenter: parent.horizontalCenter
+            width: parent.width
+            horizontalAlignment: Text.AlignHCenter
+            wrapMode: Text.WordWrap
             color: Colours.palette.m3onSurfaceVariant
             font: Tokens.font.label.small
             text: "Hold the controller icon to power off"
+        }
+    }
+
+    Item {
+        id: coloursPanel
+
+        anchors.left: controls.right
+        anchors.right: parent.right
+        anchors.margins: Tokens.padding.large
+        anchors.verticalCenter: parent.verticalCenter
+        anchors.verticalCenterOffset: -(playerControls.height + Tokens.spacing.small) / 2
+        height: Math.max(168, manual.implicitHeight)
+        enabled: DualSenseLightbar.enabled
+        opacity: enabled ? 1 : 0.38
+        Behavior on opacity { Anim { type: Anim.FastEffects } }
+
+        Column {
+            id: manual
+            anchors.verticalCenter: parent.verticalCenter
+            width: parent.width
+            spacing: Tokens.spacing.small
+            enabled: !DualSenseLightbar.theme
+            opacity: enabled ? 1 : 0
+            visible: opacity > 0
+            Behavior on opacity { Anim { type: Anim.FastEffects } }
+
+            ColourPicker {
+                id: picker
+                width: parent.width - 16
+                anchors.horizontalCenter: parent.horizontalCenter
+                colour: DualSenseLightbar.manual
+                onPicked: (value, finalChoice) => {
+                    hex.focus = false;
+                    DualSenseLightbar.choose(value, finalChoice);
+                }
+            }
+
+            RowLayout {
+                width: parent.width
+                spacing: Tokens.spacing.extraSmall
+                StyledRect {
+                    implicitWidth: 26
+                    implicitHeight: 26
+                    radius: width / 2
+                    color: DualSenseLightbar.manual
+                    border.color: Colours.palette.m3outlineVariant
+                }
+                TextFieldBase {
+                    id: hex
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: 32
+                    horizontalAlignment: TextInput.AlignHCenter
+                    hoverEnabled: true
+                    selectByMouse: true
+                    maximumLength: 7
+                    background: StyledRect {
+                        radius: Tokens.rounding.small
+                        color: Colours.palette.m3surfaceContainerLowest
+                        border.color: hex.focus ? Colours.palette.m3primary : "transparent"
+                    }
+                    Binding {
+                        target: hex
+                        property: "text"
+                        value: DualSenseLightbar.manual.toString().toUpperCase()
+                        when: !hex.focus
+                        restoreMode: Binding.RestoreNone
+                    }
+                    onTextEdited: {
+                        if (/^#?[0-9a-f]{6}$/i.test(text))
+                            DualSenseLightbar.choose("#" + text.replace("#", ""), true);
+                    }
+                    onAccepted: focus = false
+                    Keys.onEscapePressed: { focus = false; root.dismiss(); }
+                }
+            }
+
+            RowLayout {
+                anchors.horizontalCenter: parent.horizontalCenter
+                spacing: Tokens.spacing.small
+                Repeater {
+                    model: DualSenseLightbar.history
+                    delegate: StyledRect {
+                        required property string modelData
+                        implicitWidth: 24
+                        implicitHeight: 24
+                        radius: width / 2
+                        color: modelData
+                        border.color: DualSenseLightbar.manual.toString() === modelData ? Colours.palette.m3onSurface : Colours.palette.m3outlineVariant
+                        scale: swatch.containsMouse ? 1.15 : 1
+                        Behavior on scale { Anim { type: Anim.FastSpatial } }
+                        StateLayer {
+                            id: swatch
+                            radius: width / 2
+                            onClicked: {
+                                hex.focus = false;
+                                DualSenseLightbar.choose(parent.modelData, true);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        ColumnLayout {
+            anchors.fill: parent
+            enabled: DualSenseLightbar.theme
+            opacity: enabled ? 1 : 0
+            visible: opacity > 0
+            Behavior on opacity { Anim { type: Anim.FastEffects } }
+            Repeater {
+                model: ["Primary", "Secondary", "Tertiary"]
+                delegate: StyledRect {
+                    required property int index
+                    required property string modelData
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    Layout.preferredHeight: 1
+                    radius: Tokens.rounding.medium
+                    color: DualSenseLightbar.accents[index]
+                    Row {
+                        spacing: Tokens.spacing.small
+                        anchors.centerIn: parent
+                        MaterialIcon {
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: DualSenseLightbar.accent === parent.parent.index ? "check_circle" : "circle"
+                            color: Colours.on(parent.parent.color)
+                        }
+                        StyledText {
+                            text: parent.parent.modelData
+                            font: Tokens.font.label.medium
+                            color: Colours.on(parent.parent.color)
+                        }
+                    }
+                    StateLayer {
+                        radius: parent.radius
+                        onClicked: {
+                            DualSenseLightbar.accent = parent.index;
+                            DualSenseLightbar.changed();
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    Column {
+        id: playerControls
+
+        anchors.left: coloursPanel.left
+        anchors.right: coloursPanel.right
+        anchors.top: coloursPanel.bottom
+        anchors.topMargin: Tokens.spacing.small
+        spacing: Tokens.spacing.extraSmall
+
+        StyledText {
+            text: "Player LEDs"
+            font: Tokens.font.title.small
+        }
+
+        Performance.DetailTabs {
+            width: parent.width
+            labels: ["Off", "1", "2", "3", "4", "5", "6", "7"]
+            currentIndex: DualSenseLightbar.playerLeds
+            onSelected: index => {
+                hex.focus = false;
+                DualSenseLightbar.selectPlayer(index);
+            }
         }
     }
 }

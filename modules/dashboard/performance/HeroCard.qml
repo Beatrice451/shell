@@ -38,8 +38,9 @@ StyledRect {
         implicitSize: Math.max(icon.implicitWidth, icon.implicitHeight) + Tokens.padding.medium * 2
         value: root.usage
 
-        Behavior on clampedVal {
-            Anim {}
+        MeterBehavior on clampedVal {
+            pixelsPerUnit: tempProg.arcRadius * tempProg.sweepAngle * Math.PI / 180
+            animateChanges: root.visible
         }
 
         MaterialIcon {
@@ -101,6 +102,7 @@ StyledRect {
         }
 
         StyledProgressBar {
+            adaptiveMeter: true
             value: root.temperature / 100
             implicitHeight: Tokens.padding.small
             fgColour: root.accent

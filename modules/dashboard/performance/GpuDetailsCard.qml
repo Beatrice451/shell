@@ -124,7 +124,6 @@ StyledRect {
                 height: parent.height
                 radius: height / 2
                 color: root.accent
-                Behavior on width { Anim { type: Anim.DefaultEffects } }
             }
         }
         StyledText {

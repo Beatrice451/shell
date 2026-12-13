@@ -5,6 +5,7 @@ import Caelestia.Config
 import Caelestia.I18n
 import Caelestia.Services
 import qs.components
+import qs.components.controls
 import qs.services
 import qs.utils
 
@@ -19,8 +20,9 @@ ClipRect {
     implicitWidth: Config.dashboard.performance.showCpu || (Config.dashboard.performance.showGpu && Gpu.type !== GpuType.None) || Config.dashboard.performance.showStorage || Config.dashboard.performance.showMemory ? Tokens.sizes.dashboard.perfBattWidth : Tokens.sizes.dashboard.perfBattWidthSingle
     implicitHeight: Tokens.sizes.dashboard.perfBattHeight
 
-    Behavior on animPerc {
-        Anim {}
+    MeterBehavior on animPerc {
+        pixelsPerUnit: root.height
+        animateChanges: root.visible
     }
 
     Contents {
