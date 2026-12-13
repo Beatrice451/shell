@@ -1,5 +1,3 @@
-//@ pragma Env CAELESTIA_LIB_DIR=/home/beatrice/.local/opt/caelestia/v2.6.0/lib
-//@ pragma Env QML_IMPORT_PATH=/home/beatrice/.local/opt/caelestia/v2.6.0/qml
 //@ pragma Env QS_CRASHREPORT_URL=https://github.com/caelestia-dots/shell/issues/new?template=crash.yml
 //@ pragma Env QS_NO_RELOAD_POPUP=1
 //@ pragma Env QS_DROP_EXPENSIVE_FONTS=1
