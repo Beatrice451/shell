@@ -161,8 +161,48 @@ ColumnLayout {
             DelegateChoice {
                 roleValue: "clock"
                 delegate: EntryWrapper {
-                    Clock {
-                        objectName: "taskbarClock"
+                    Item {
+                        id: clockGroup
+
+                        property real reveal: Pomodoro.active ? 1 : 0
+                        implicitWidth: clock.implicitWidth
+                        implicitHeight: clock.implicitHeight + reveal * (Tokens.spacing.small + indicator.implicitHeight)
+
+                        Behavior on reveal {
+                            Anim { type: Anim.Standard }
+                        }
+
+                        Clock {
+                            id: clock
+                            objectName: "taskbarClock"
+                        }
+
+                        PomodoroIndicator {
+                            id: indicator
+
+                            anchors.top: clock.bottom
+                            anchors.topMargin: Tokens.spacing.small * clockGroup.reveal
+                            visible: clockGroup.reveal > 0
+                            enabled: Pomodoro.active
+                            opacity: clockGroup.reveal
+                            // Keep the phase-completion pulse independent of the entry animation.
+                            transform: Scale {
+                                origin.x: indicator.width / 2
+                                xScale: clockGroup.reveal
+                                yScale: clockGroup.reveal
+                            }
+
+                            screenState: root.screenState
+                            onHoveredChanged: {
+                                if (hovered) {
+                                    root.popouts.currentName = "pomodoro";
+                                    root.popouts.currentCenter = Qt.binding(() => mapToItem(root, 0, height / 2).y);
+                                    root.popouts.hasCurrent = true;
+                                } else if (root.popouts.currentName === "pomodoro") {
+                                    root.popouts.hasCurrent = false;
+                                }
+                            }
+                        }
                     }
                 }
             }

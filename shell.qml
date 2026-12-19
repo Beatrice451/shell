@@ -26,6 +26,7 @@ ShellRoot {
         Players;
         Brightness;
         DualSenseLightbar;
+        Pomodoro;
         Weather.reload();
 
         if (GlobalConfig.utilities.vpn.enabled)

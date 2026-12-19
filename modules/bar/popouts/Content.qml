@@ -30,6 +30,27 @@ Item {
         anchors.margins: Tokens.padding.large
 
         Popout {
+            name: "pomodoro"
+            sourceComponent: Column {
+                id: summary
+
+                spacing: Tokens.spacing.extraSmall
+                readonly property int total: Pomodoro.settings.sessions
+                readonly property int session: Math.min(total, Pomodoro.completed + (Pomodoro.mode === "focus" ? 1 : 0))
+
+                StyledText {
+                    text: Pomodoro.phaseName(Pomodoro.mode)
+                    color: Pomodoro.mode === "focus" ? Colours.palette.m3primary
+                        : Pomodoro.mode === "shortBreak" ? Colours.palette.m3tertiary : Colours.palette.m3secondary
+                }
+
+                StyledText {
+                    text: Pomodoro.timeText + (summary.session ? "  ·  " + summary.session + " / " + summary.total : "")
+                }
+            }
+        }
+
+        Popout {
             name: "activewindow"
             sourceComponent: ActiveWindow {
                 popouts: root.popouts

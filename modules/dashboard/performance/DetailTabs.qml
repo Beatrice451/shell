@@ -11,6 +11,7 @@ CustomMouseArea {
 
     required property list<string> labels
     required property int currentIndex
+    property color accent: Colours.palette.m3primary
     readonly property real tabWidth: width / labels.length
 
     signal selected(int index)
@@ -40,7 +41,7 @@ CustomMouseArea {
 
             StateLayer {
                 radius: Tokens.rounding.medium
-                color: tab.current ? Colours.palette.m3primary : Colours.palette.m3onSurface
+                color: tab.current ? root.accent : Colours.palette.m3onSurface
                 onClicked: if (!tab.current) root.selected(tab.index)
             }
 
@@ -49,7 +50,7 @@ CustomMouseArea {
                 anchors.bottom: parent.bottom
                 anchors.bottomMargin: 5
                 text: tab.modelData
-                color: tab.current ? Colours.palette.m3primary : Colours.palette.m3onSurfaceVariant
+                color: tab.current ? root.accent : Colours.palette.m3onSurfaceVariant
             }
         }
     }
@@ -71,7 +72,7 @@ CustomMouseArea {
         StyledRect {
             width: parent.width
             height: parent.height * 2
-            color: Colours.palette.m3primary
+            color: root.accent
             radius: Tokens.rounding.full
         }
 
