@@ -1,10 +1,10 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
+import QtQuick.Layouts
 import QtQuick.Shapes
 import Quickshell
 import Quickshell.Services.Notifications
-import Caelestia.Components
 import Caelestia.Config
 import qs.components
 import qs.components.controls
@@ -20,6 +20,7 @@ StyledRect {
     readonly property bool hasAppIcon: modelData.appIcon.length > 0
     readonly property int bodyTextFormat: /[<*_`#\[\]]/.test(modelData.body) ? Text.MarkdownText : Text.PlainText
     readonly property int nonAnimHeight: summary.implicitHeight + (root.expanded ? Tokens.spacing.extraSmall * 2 + appName.height + body.height + actions.height + actions.anchors.topMargin : bodyPreview.height) + inner.anchors.margins * 2
+    property bool ready: false
     property bool expanded: Config.notifs.openExpanded
 
     color: root.modelData.urgency === NotificationUrgency.Critical ? Colours.palette.m3secondaryContainer : Colours.tPalette.m3surfaceContainer
@@ -31,6 +32,8 @@ StyledRect {
     Component.onCompleted: {
         x = 0;
         modelData.lock(this);
+        // Apply the initial expanded state and layout before animating changes.
+        Qt.callLater(() => root.ready = true);
     }
     Component.onDestruction: modelData.unlock(this)
 
@@ -100,6 +103,7 @@ StyledRect {
             implicitHeight: root.nonAnimHeight
 
             Behavior on implicitHeight {
+                enabled: root.ready
                 Anim {}
             }
 
@@ -229,7 +233,6 @@ StyledRect {
                 anchors.left: image.right
                 anchors.leftMargin: Tokens.spacing.medium
 
-                animate: true
                 text: appNameMetrics.elidedText
                 maximumLineCount: 1
                 color: Colours.palette.m3onSurfaceVariant
@@ -238,6 +241,7 @@ StyledRect {
                 opacity: root.expanded ? 1 : 0
 
                 Behavior on opacity {
+                    enabled: root.ready
                     Anim {
                         type: Anim.DefaultEffects
                     }
@@ -260,7 +264,6 @@ StyledRect {
                 anchors.left: image.right
                 anchors.leftMargin: Tokens.spacing.medium
 
-                animate: true
                 text: summaryMetrics.elidedText
                 maximumLineCount: 1
                 height: implicitHeight
@@ -283,6 +286,7 @@ StyledRect {
                 }
 
                 transitions: Transition {
+                    enabled: root.ready
                     PropertyAction {
                         target: summary
                         property: "maximumLineCount"
@@ -294,6 +298,7 @@ StyledRect {
                 }
 
                 Behavior on height {
+                    enabled: root.ready
                     Anim {}
                 }
             }
@@ -329,6 +334,7 @@ StyledRect {
                 }
 
                 transitions: Transition {
+                    enabled: root.ready
                     AnchorAnim {}
                 }
             }
@@ -340,7 +346,6 @@ StyledRect {
                 anchors.left: timeSep.right
                 anchors.leftMargin: Tokens.spacing.small
 
-                animate: true
                 horizontalAlignment: Text.AlignLeft
                 text: root.modelData.timeStr
                 color: Colours.palette.m3onSurfaceVariant
@@ -373,10 +378,12 @@ StyledRect {
                     rotation: root.expanded ? 180 : 0
 
                     Behavior on anchors.verticalCenterOffset {
+                        enabled: root.ready
                         Anim {}
                     }
 
                     Behavior on rotation {
+                        enabled: root.ready
                         Anim {}
                     }
                 }
@@ -390,7 +397,6 @@ StyledRect {
                 anchors.top: summary.bottom
                 anchors.rightMargin: Tokens.spacing.small
 
-                animate: true
                 textFormat: root.bodyTextFormat
                 text: bodyPreviewMetrics.elidedText
                 color: Colours.palette.m3onSurfaceVariant
@@ -399,6 +405,7 @@ StyledRect {
                 opacity: root.expanded ? 0 : 1
 
                 Behavior on opacity {
+                    enabled: root.ready
                     Anim {
                         type: Anim.DefaultEffects
                     }
@@ -422,7 +429,6 @@ StyledRect {
                 anchors.top: summary.bottom
                 anchors.rightMargin: Tokens.spacing.small
 
-                animate: true
                 textFormat: root.bodyTextFormat
                 text: root.modelData.body
                 color: Colours.palette.m3onSurfaceVariant
@@ -441,33 +447,39 @@ StyledRect {
                 opacity: root.expanded ? 1 : 0
 
                 Behavior on opacity {
+                    enabled: root.ready
                     Anim {
                         type: Anim.DefaultEffects
                     }
                 }
             }
 
-            ButtonRow {
+            RowLayout {
                 id: actions
 
-                anchors.left: body.left
-                anchors.right: body.right
+                anchors.left: buttons.count > 1 ? parent.left : body.left
+                anchors.right: buttons.count > 1 ? parent.right : body.right
                 anchors.top: body.bottom
                 anchors.topMargin: Tokens.spacing.small
 
+                enabled: root.expanded
                 spacing: Tokens.spacing.extraSmall
                 opacity: root.expanded ? 1 : 0
 
                 Behavior on opacity {
+                    enabled: root.ready
                     Anim {
                         type: Anim.DefaultEffects
                     }
                 }
 
                 IconButton {
+                    id: closeButton
+
                     isRound: true
                     shapeMorph: true
-                    fillWidth: root.modelData.actions.length === 0
+                    Layout.fillWidth: buttons.count === 0
+                    Layout.alignment: Qt.AlignTop
                     inactiveColour: root.modelData.urgency === NotificationUrgency.Critical ? Colours.palette.m3secondary : Colours.layer(Colours.palette.m3surfaceContainerHighest, 2)
                     inactiveOnColour: root.modelData.urgency === NotificationUrgency.Critical ? Colours.palette.m3onSecondary : Colours.palette.m3onSurfaceVariant
                     icon: "close"
@@ -475,34 +487,62 @@ StyledRect {
                     onClicked: root.modelData.close()
                 }
 
-                Repeater {
-                    model: root.modelData.actions
+                GridLayout {
+                    id: grid
 
-                    TextButton {
-                        required property var modelData
+                    Layout.fillWidth: true
+                    Layout.minimumWidth: 0
+                    visible: buttons.count > 0
+                    columnSpacing: actions.spacing
+                    rowSpacing: actions.spacing
+                    uniformCellWidths: true
+                    columns: {
+                        let widest = 1;
+                        for (let i = 0; i < buttons.count; ++i)
+                            widest = Math.max(widest, buttons.itemAt(i)?.implicitWidth ?? 0);
 
-                        isRound: true
-                        shapeMorph: true
-                        fillWidth: true
-                        inactiveColour: root.modelData.urgency === NotificationUrgency.Critical ? Colours.palette.m3secondary : Colours.layer(Colours.palette.m3surfaceContainerHighest, 2)
-                        inactiveOnColour: root.modelData.urgency === NotificationUrgency.Critical ? Colours.palette.m3onSecondary : Colours.palette.m3onSurfaceVariant
-                        text: modelData.text
-                        onClicked: modelData.invoke()
+                        const available = actions.width - closeButton.implicitWidth - copyButton.implicitWidth - actions.spacing * 2;
+                        const capacity = Math.floor((available + columnSpacing) / (widest + columnSpacing));
+                        return Math.max(1, Math.min(buttons.count, capacity));
+                    }
 
-                        label.horizontalAlignment: Text.AlignHCenter
-                        label.anchors.left: left
-                        label.anchors.right: right
-                        label.anchors.verticalCenter: verticalCenter
-                        label.anchors.centerIn: undefined
-                        label.anchors.margins: Tokens.padding.medium
-                        label.elide: Text.ElideRight
+                    Repeater {
+                        id: buttons
+
+                        model: root.modelData.actions
+
+                        TextButton {
+                            required property var modelData
+
+                            isRound: true
+                            shapeMorph: true
+                            Layout.fillWidth: true
+                            Layout.fillHeight: true
+                            Layout.minimumWidth: 0
+                            Layout.minimumHeight: closeButton.implicitHeight
+                            inactiveColour: root.modelData.urgency === NotificationUrgency.Critical ? Colours.palette.m3secondary : Colours.layer(Colours.palette.m3surfaceContainerHighest, 2)
+                            inactiveOnColour: root.modelData.urgency === NotificationUrgency.Critical ? Colours.palette.m3onSecondary : Colours.palette.m3onSurfaceVariant
+                            text: modelData.text
+                            onClicked: modelData.invoke()
+
+                            label.horizontalAlignment: Text.AlignHCenter
+                            label.anchors.left: left
+                            label.anchors.right: right
+                            label.anchors.verticalCenter: verticalCenter
+                            label.anchors.centerIn: undefined
+                            label.anchors.margins: Tokens.padding.medium
+                            label.wrapMode: Text.WrapAtWordBoundaryOrAnywhere
+                        }
                     }
                 }
 
                 IconButton {
+                    id: copyButton
+
                     isRound: true
                     shapeMorph: true
-                    fillWidth: root.modelData.actions.length === 0
+                    Layout.fillWidth: buttons.count === 0
+                    Layout.alignment: Qt.AlignTop
                     inactiveColour: root.modelData.urgency === NotificationUrgency.Critical ? Colours.palette.m3secondary : Colours.layer(Colours.palette.m3surfaceContainerHighest, 2)
                     inactiveOnColour: root.modelData.urgency === NotificationUrgency.Critical ? Colours.palette.m3onSecondary : Colours.palette.m3onSurfaceVariant
                     icon: copyTimer.running ? "inventory" : "content_copy"
