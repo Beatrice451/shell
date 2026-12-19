@@ -137,9 +137,9 @@ Singleton {
         return !!node.disabled && root.conds[node.disabled] === true;
     }
 
-    function breadcrumb(route: string, showKeybindings: bool): string {
+    function breadcrumb(route: string, showKeybindings: bool, bindingCategory: string): string {
         if (showKeybindings)
-            return Tr.tr("Keybindings");
+            return Tr.tr("Keybindings") + (bindingCategory ? " › " + bindingCategory : "");
         if (route === "")
             return "";
         const parts = [];
@@ -274,17 +274,9 @@ Singleton {
         return parts.join(" › ");
     }
 
-    function rowsFor(query: string, route: string, showKeybindings: bool): var {
-        if (showKeybindings) {
-            const q = query.trim().toLowerCase();
-            return root.bindings.filter(b => q === "" || b.display.toLowerCase().includes(q)).map(b => ({
-                        type: "binding",
-                        label: b.display,
-                        icon: "keyboard",
-                        dispatcher: b.dispatcher,
-                        arg: b.arg
-                    }));
-        }
+    function rowsFor(query: string, route: string, showKeybindings: bool, bindingCategory: string): var {
+        if (showKeybindings)
+            return MenuModel.bindingRows(root.bindings, bindingCategory, query);
 
         const needle = query.trim().toLowerCase();
 
@@ -656,15 +648,17 @@ Singleton {
         stdout: StdioCollector {
             onStreamFinished: {
                 const rows = [];
-                const lines = text.trim().split("\n");
+                const lines = text.split("\n");
                 for (let i = 0; i < lines.length; i++) {
                     const parts = lines[i].split("\t");
                     if (parts.length < 3)
                         continue;
+                    const arg = parts.slice(2).join("\t");
                     rows.push({
+                        category: MenuModel.bindingGroup(parts[1], arg),
                         display: parts[0],
                         dispatcher: parts[1],
-                        arg: parts.slice(2).join("\t")
+                        arg
                     });
                 }
                 root.bindings = rows;

@@ -10,6 +10,7 @@ QtObject {
     property string text: ""
     property string route: ""
     property bool showKeybindings: false
+    property string bindingCategory: ""
     property var history: []
 
     readonly property string actionPrefix: GlobalConfig.launcher.actionPrefix
@@ -43,6 +44,7 @@ QtObject {
     function resetRoute(): void {
         root.route = "";
         root.history = [];
+        root.bindingCategory = "";
         root.showKeybindings = false;
     }
 
@@ -71,13 +73,16 @@ QtObject {
         root.text = root.menuStart;
     }
 
-    function openKeybindings(): void {
+    function openKeybindings(category = ""): void {
+        root.bindingCategory = category;
         root.showKeybindings = true;
         root.text = root.menuStart;
     }
 
     function back(): bool {
-        if (root.showKeybindings) {
+        if (root.bindingCategory !== "") {
+            root.openKeybindings();
+        } else if (root.showKeybindings) {
             root.showKeybindings = false;
         } else if (root.history.length > 0) {
             root.route = root.history[root.history.length - 1];

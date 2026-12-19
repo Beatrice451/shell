@@ -19,11 +19,13 @@ StyledListView {
     readonly property LauncherNavigation navigation: screenState.navigation
 
     function enterRow(row: var): void {
-        if (!row || (row.type === "item" && row.disabled))
+        if (!row || row.dispatcher === "info" || (row.type === "item" && row.disabled))
             return;
 
         if (row.type === "submenu") {
-            if (row.id === "style.background")
+            if (row.bindingCategory)
+                root.navigation.openKeybindings(row.bindingCategory);
+            else if (row.id === "style.background")
                 root.navigation.openAction("wallpaper");
             else if (row.id === "style.theme")
                 root.navigation.openAction("scheme");
@@ -86,7 +88,7 @@ StyledListView {
             void MenuService.bindings.length;
             void RuntimeState.inhibitIdle;
             void PersistentState.doNotDisturb;
-            return MenuService.rowsFor(root.navigation.menuQuery, root.navigation.route, root.navigation.showKeybindings);
+            return MenuService.rowsFor(root.navigation.menuQuery, root.navigation.route, root.navigation.showKeybindings, root.navigation.bindingCategory);
         }
         onValuesChanged: root.settle()
     }
@@ -136,6 +138,10 @@ StyledListView {
 
     Connections {
         function onRouteChanged(): void {
+            root.positionViewAtBeginning();
+        }
+
+        function onBindingCategoryChanged(): void {
             root.positionViewAtBeginning();
         }
 

@@ -98,7 +98,7 @@ Item {
         bottomPadding: Math.round((Tokens.padding.medium + Tokens.padding.large) / 2)
 
         placeholderText: list.hintText
-        crumbText: list.showMenu ? MenuService.breadcrumb(root.navigation.route, root.navigation.showKeybindings) : ""
+        crumbText: list.showMenu ? MenuService.breadcrumb(root.navigation.route, root.navigation.showKeybindings, root.navigation.bindingCategory) : ""
         onTextChanged: if (root.navigation.text !== text)
             root.navigation.text = text
         onCrumbClicked: root.navigation.back()

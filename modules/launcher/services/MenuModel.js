@@ -133,3 +133,65 @@ if (typeof module !== "undefined") {
         shellQuote: shellQuote
     };
 }
+
+const bindingGroups = [
+    ["Shell", "desktop_windows"],
+    ["Applications", "apps"],
+    ["Windows", "select_window"],
+    ["Workspaces", "grid_view"],
+    ["Workspace groups", "view_carousel"],
+    ["Special workspaces", "layers"],
+    ["Utilities", "handyman"],
+    ["Media & volume", "volume_up"],
+    ["Other", "keyboard"]
+];
+
+function bindingGroup(dispatcher, arg) {
+    if (dispatcher === "info")
+        return arg;
+    if (dispatcher === "exec") {
+        if (/^(wpctl|pactl) /.test(arg))
+            return "Media & volume";
+        if (/^(caelestia shell |qs -c caelestia kill|systemctl |notify-send )/.test(arg))
+            return "Shell";
+        if (/^(caelestia (record|screenshot)|hyprpicker |qs -c caelestia ipc call picker )|fuzzel|cliphist/.test(arg))
+            return "Utilities";
+        return "Applications";
+    }
+    if (arg.includes("caelestia:media"))
+        return "Media & volume";
+    if (/caelestia:(clipboard|screenshot)/.test(arg))
+        return "Utilities";
+    if (arg.startsWith("hl.dsp.global("))
+        return "Shell";
+    if (/workspace\s*=\s*"(special:|e\+0)/.test(arg))
+        return "Special workspaces";
+    if (/workspace\s*=\s*"[+-]10"/.test(arg))
+        return "Workspace groups";
+    if (/workspace\s*=/.test(arg))
+        return "Workspaces";
+    if (/^hl\.dsp\.(window|focus|group|layout)\b/.test(arg))
+        return "Windows";
+    return "Other";
+}
+
+function bindingRows(bindings, category, query) {
+    const needle = query.trim().toLowerCase();
+    if (!category) {
+        const present = new Set(bindings.map(b => b.category));
+        return bindingGroups.filter(([label]) => present.has(label) && label.toLowerCase().includes(needle))
+            .map(([label, icon]) => ({ type: "submenu", bindingCategory: label, label, icon }));
+    }
+    return bindings.filter(b => b.category === category && b.display.toLowerCase().includes(needle))
+        .map(b => {
+            const [chord, ...action] = b.display.split(" → ");
+            return {
+                type: "binding",
+                label: chord.trim(),
+                desc: action.join(" → "),
+                icon: b.dispatcher === "info" ? "info" : "keyboard",
+                dispatcher: b.dispatcher,
+                arg: b.arg
+            };
+        });
+}

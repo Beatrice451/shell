@@ -172,6 +172,12 @@ end
 -- stay comma-free: the downstream record parser splits fields on commas.
 local function describe_exec(cmd)
   local labels = {
+    ["kitty"] = "Open Kitty",
+    ["firefox"] = "Open Firefox",
+    ["code"] = "Open VS Code",
+    ["caelestia shell -k"] = "Stop Caelestia",
+    ["caelestia shell -r -d"] = "Restart Caelestia",
+    ["qs -c caelestia ipc call picker openFreezeClip"] = "Capture a frozen region",
     ["ghostty"] = "Terminal",
     ["thunar"] = "File manager",
     ["browser=$(xdg-settings get default-web-browser); gtk-launch \"${browser%.desktop}\""] = "Browser",
@@ -198,6 +204,7 @@ local function describe_exec(cmd)
     if cmd:sub(-2) == "%+" then return "Raise the volume" end
     if cmd:sub(-2) == "%-" then return "Lower the volume" end
   end
+  if cmd:match("^notify%-send .*Test notification") then return "Send a test notification" end
   if cmd:find("ydotool type", 1, true) then return "Type the latest clipboard entry" end
   return nil
 end
@@ -217,6 +224,7 @@ local function describe_expr(expr)
   if obj == "global" then
     local target = fargs:match('"caelestia:([^"]+)"')
     local labels = {
+      clipboard = "Clipboard history",
       launcher = "Open the launcher",
       session = "Open the session menu",
       sidebar = "Toggle the sidebar",
@@ -233,6 +241,11 @@ local function describe_expr(expr)
       brightnessDown = "Lower the brightness",
     }
     return target and labels[target] or nil
+  end
+
+  if obj == "layout" then
+    if fargs == '"togglesplit"' then return "Toggle split direction" end
+    if fargs == '"splitratio 1.0 exact"' then return "Reset split ratio" end
   end
 
   if obj == "focus" then
@@ -286,7 +299,7 @@ local function describe_expr(expr)
     if fn == "next" then return "Cycle to the next window group" end
     if fn == "prev" then return "Cycle to the previous window group" end
     if fn == "toggle" then return "Toggle the window group" end
-    if fn == "lock_active" then return "Lock the active window group" end
+    if fn == "lock" or fn == "lock_active" then return "Lock the active window group" end
     return nil
   end
 
@@ -327,6 +340,57 @@ local function dsp_proxy(path)
   })
 end
 
+-- Match the effective Caelestia variables after user overrides. Never
+-- invoke a callback while inspecting the config or dispatch its address.
+local callbacks = {
+  kbRestoreLock = { "Shell", "Restore the lock screen" },
+  kbNormalizeWindow = { "Windows", "Resize and center the window" },
+  kbWindowPip = { "Windows", "Picture in picture" },
+  kbWindowDecreaseWidth = { "Windows", "Decrease window width" },
+  kbWindowIncreaseWidth = { "Windows", "Increase window width" },
+  kbWindowDecreaseHeight = { "Windows", "Decrease window height" },
+  kbWindowIncreaseHeight = { "Windows", "Increase window height" },
+  kbSpecialWs = { "Special workspaces", "Toggle the scratchpad" },
+  kbSystemMonitorWs = { "Special workspaces", "Toggle system monitor" },
+  kbMusicWs = { "Special workspaces", "Toggle music" },
+  kbCommunicationWs = { "Special workspaces", "Toggle communication apps" },
+  kbTodoWs = { "Special workspaces", "Toggle tasks" },
+}
+local numbered = {
+  kbGoToWs = { "Workspaces", "Go to workspace " },
+  kbMoveWinToWs = { "Workspaces", "Move window to workspace " },
+  kbMoveWinToWsSilent = { "Workspaces", "Send silently to workspace " },
+  kbGoToWsGroup = { "Workspace groups", "Go to group " },
+  kbMoveWinToWsGroup = { "Workspace groups", "Move window to group " },
+}
+
+local function matches(value, mask, key)
+  if type(value) == "table" then
+    for _, v in ipairs(value) do
+      if matches(v, mask, key) then return true end
+    end
+  elseif type(value) == "string" then
+    local m, k = split_keys(value)
+    return mask == m and key == k
+  end
+  return false
+end
+
+local function callback_label(mask, key)
+  local vars = package.loaded.variables or {}
+  if key:match("^%d$") then
+    for name, info in pairs(numbered) do
+      if matches(vars[name], mask, "") then
+        return info[1], info[2] .. (key == "0" and "10" or key)
+      end
+    end
+  end
+  for name, info in pairs(callbacks) do
+    if matches(vars[name], mask, key) then return info[1], info[2] end
+  end
+  return "Other", "Custom Lua action"
+end
+
 local noop
 noop = setmetatable({}, {
   __index = function()
@@ -347,7 +411,12 @@ hl = setmetatable({
       local kind = ""
       local arg = ""
 
-      if type(bind_dispatcher) == "table" and bind_dispatcher.__menu_dispatcher then
+      if type(bind_dispatcher) == "function" then
+        local group, label = callback_label(modmask, key)
+        if opts.description and opts.description ~= "" then label = opts.description end
+        print(table.concat({ tostring(modmask), label, key, "info", group }, "\t"))
+        return
+      elseif type(bind_dispatcher) == "table" and bind_dispatcher.__menu_dispatcher then
         kind = bind_dispatcher.kind or ""
         arg = bind_dispatcher.arg or bind_dispatcher.expr or ""
       elseif type(bind_dispatcher) == "string" and bind_dispatcher ~= "" then
@@ -357,7 +426,7 @@ hl = setmetatable({
 
       -- Caelestia binds carry no descriptions; label the dispatchers the
       -- config actually uses in words, and fall back to the raw expression
-      -- for anything else. Anonymous Lua functions stay hidden.
+      -- for anything else.
       local description = opts.description
       if description == nil or description == "" then
         description = describe(kind, arg) or tostring(arg):gsub("^hl%.dsp%.", "")
@@ -457,12 +526,16 @@ dynamic_bindings() {
         key="${LUA_BIND_KEY_MAP["$modmask,$description"]:-}"
       fi
 
-      if [[ $dispatcher == "__lua" || $dispatcher == "HL.Dispatcher"* ]] && [[ -n $key ]]; then
+      if [[ $dispatcher == "__lua" || $dispatcher == "HL.Dispatcher"* || $dispatcher == "function: "* ]] && [[ -n $key ]]; then
         # Required change from omarchy: look the bind up by modmask+key
         # (caelestia binds have no descriptions to match on).
         cache_key="$modmask,$key"
         cached_dispatcher="${LUA_BIND_DISPATCHER_MAP["$cache_key"]:-}"
-        if [[ -n $cached_dispatcher && $cached_dispatcher != "__lua" ]]; then
+        if [[ $dispatcher == "function: "* && $cached_dispatcher != info ]]; then
+          dispatcher=info
+          arg=Other
+          description="${description:-Custom Lua action}"
+        elif [[ -n $cached_dispatcher && $cached_dispatcher != "__lua" ]]; then
           dispatcher="$cached_dispatcher"
           arg="${LUA_BIND_ARG_MAP["$cache_key"]}"
           description="${LUA_BIND_KEY_MAP["$cache_key"]:-$description}"
@@ -576,7 +649,7 @@ output_binding_records_uncached() {
 
 keybindings_cache_key() {
   {
-    printf 'v15\n'
+    printf 'v16\n'
     hyprctl devices 2>/dev/null | grep -F 'active keymap:'
     hyprctl binds 2>/dev/null
   } | sha256sum | awk '{ print $1 }'
@@ -678,6 +751,7 @@ dispatch_binding() {
   local arg="$2"
 
   case "$dispatcher" in
+    info) return 0 ;;
     exec)
       [[ -n $arg ]] && dispatch_exec_binding "$arg"
       ;;
