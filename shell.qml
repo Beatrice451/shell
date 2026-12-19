@@ -27,6 +27,7 @@ ShellRoot {
         Brightness;
         DualSenseLightbar;
         Pomodoro;
+        AvatarThoughts;
         Weather.reload();
 
         if (GlobalConfig.utilities.vpn.enabled)

@@ -226,7 +226,7 @@ Item {
         id: bubble2
 
         anchors.left: bubble1.right
-        anchors.verticalCenter: wmContainer.bottom
+        anchors.verticalCenter: thoughtBubble.bottom
         anchors.leftMargin: Tokens.spacing.extraSmall
 
         implicitWidth: 15
@@ -235,44 +235,14 @@ Item {
         color: Colours.palette.m3secondaryContainer
     }
 
-    StyledRect {
-        id: wmContainer
+    ThoughtBubble {
+        id: thoughtBubble
+
+        showing: visible && root.screenState.dashboard && root.screenState.dashboardTab === 0
 
         anchors.left: bubble2.left
         anchors.leftMargin: -Tokens.padding.medium
         y: Tokens.padding.extraSmall
-
-        radius: Tokens.rounding.largeIncreased
-        color: Colours.palette.m3secondaryContainer
-        implicitWidth: wmLabel.implicitWidth + Tokens.padding.medium * 2
-        implicitHeight: wmLabel.implicitHeight + Tokens.padding.small * 2
-
-        Row {
-            id: wmLabel
-
-            anchors.centerIn: parent
-            spacing: Tokens.spacing.extraSmall
-
-            MaterialIcon {
-                id: wmIcon
-
-                anchors.verticalCenter: parent.verticalCenter
-                text: "select_window"
-                color: Colours.palette.m3onSecondaryContainer
-                fontStyle: wmText.font
-            }
-
-            StyledText {
-                id: wmText
-
-                anchors.verticalCenter: parent.verticalCenter
-                anchors.verticalCenterOffset: Math.round(fontInfo.pointSize * 0.1)
-                text: SysInfo.wm + "..."
-                color: Colours.palette.m3onSecondaryContainer
-                font: Tokens.font.body.builders.small.vaxis("slnt", -4).build()
-                width: Math.min(implicitWidth, Tokens.sizes.dashboard.userWidth - wmContainer.x - Tokens.padding.medium * 2 - wmIcon.implicitWidth - wmLabel.spacing - Tokens.padding.extraLarge)
-                elide: Text.ElideRight
-            }
-        }
+        maxWidth: Tokens.sizes.dashboard.userWidth - x - Tokens.padding.extraLarge
     }
 }

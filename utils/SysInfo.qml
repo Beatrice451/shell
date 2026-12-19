@@ -18,6 +18,7 @@ Singleton {
     property bool isDefaultLogo: true
 
     property string uptime
+    property int uptimeSeconds: -1
     // Uptime trimmed to its two largest components
     property string uptimeShort
     readonly property string user: Quickshell.env("USER")
@@ -124,6 +125,7 @@ Singleton {
         onLoaded: {
             const up = parseInt(text().split(" ")[0] ?? 0);
 
+            root.uptimeSeconds = up;
             const days = Math.floor(up / 86400);
             const hours = Math.floor((up % 86400) / 3600);
             const minutes = Math.floor((up % 3600) / 60);
